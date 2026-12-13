@@ -301,7 +301,7 @@ def main():
              "Overcast behöver en adress som nås från internet, t.ex. din Nabu Casa-adress.")
 
     en_gang = "--en-gang" in sys.argv
-    webb.uppdatera(inst=inst)
+    webb.uppdatera(inst=inst, www=WWW)
     if not en_gang:
         tillatna = os.environ.get("PODD_WEBB_TILLATNA")   # bara för test utanför HA
         webb.starta(TILLSTAND, tillatna.split(",") if tillatna else None)

@@ -1,5 +1,9 @@
 # Ändringslogg
 
+## 0.7.0
+- Sidan: diskanvändning, med total i MB, ledigt utrymme på disken och en
+  stapel per podd (störst först).
+
 ## 0.6.1
 - Sidan: OPML-adressen visas högst upp och direkt från start, inte först när
   den första (ibland långa) kontrollen är klar.

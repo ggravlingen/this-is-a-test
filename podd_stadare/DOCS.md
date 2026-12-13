@@ -35,6 +35,7 @@ poddapp).
      nedladdningslänk. Filen skrivs om vid varje kontroll utifrån `poddar.yaml`,
      den externa adressen och nyckeln, så den stämmer alltid.
    - adressen till varje podds flöde och de senast städade avsnitten.
+   - **diskanvändningen**: totalt i MB, ledigt utrymme och en stapel per podd.
    - knappen **Kontrollera nu**, så att ändringar i `poddar.yaml` slår igenom
      direkt.
 

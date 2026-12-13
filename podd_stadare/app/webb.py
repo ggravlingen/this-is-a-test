@@ -6,6 +6,7 @@ Supervisor, som sköter inloggningen. Inga portar öppnas mot nätverket.
 import html
 import json
 import os
+import shutil
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,7 +18,7 @@ SUPERVISOR_IP = "172.30.32.2"
 
 # Delas med huvudloopen. Ersätts som helhet (aldrig ändras på plats), så att
 # sidan alltid ser en hel och konsekvent ögonblicksbild.
-STATUS = {"just_nu": None, "senast": None, "nasta": None, "fel": {},
+STATUS = {"just_nu": None, "senast": None, "nasta": None, "fel": {}, "www": None,
           "poddar": [], "inst": {}, "opml": None, "adresser": {}}
 KOR_NU = threading.Event()
 
@@ -46,6 +47,57 @@ def _detaljer(a):
     else:
         delar.append("ingen reklam hittades")
     return " · ".join(delar)
+
+
+def _mb(byte):
+    """Megabyte med svensk formatering: '1 234 MB', '12,3 MB'."""
+    v = byte / 1e6
+    text = f"{v:,.0f}".replace(",", " ") if v >= 10 or v == 0 else f"{v:.1f}".replace(".", ",")
+    return f"{text} MB"
+
+
+def diskanvandning(www, nyckel, poddar):
+    """Byte och antal avsnitt per podd, utifrån filerna på disken."""
+    rader = []
+    for p in poddar:
+        mapp = os.path.join(www, nyckel, p["id"]) if www and nyckel else None
+        storlek = antal = 0
+        if mapp and os.path.isdir(mapp):
+            for f in os.scandir(mapp):
+                if f.is_file():
+                    storlek += f.stat().st_size
+                    antal += f.name.endswith(".mp3")
+        rader.append((p, storlek, antal))
+    rader.sort(key=lambda r: r[1], reverse=True)
+    try:
+        ledigt = shutil.disk_usage(www).free if www else None
+    except OSError:
+        ledigt = None
+    return rader, ledigt
+
+
+def _disk_html(rader, ledigt, titlar):
+    e = html.escape
+    total = sum(r[1] for r in rader)
+    avsnitt = sum(r[2] for r in rader)
+    storst = max((r[1] for r in rader), default=0) or 1
+    under = [f"{avsnitt} avsnitt i {len(rader)} {'podd' if len(rader) == 1 else 'poddar'}"]
+    if ledigt is not None:
+        under.append(f"{ledigt / 1e9:.1f} GB ledigt på disken".replace(".", ","))
+    staplar = "".join(f'''
+    <div class="rad" tabindex="0">
+      <span class="namn">{e(titlar.get(p["id"], p["namn"]))}<span class="antal"> · {n} avsnitt</span></span>
+      <span class="spar"><span class="stapel" style="width:{100 * b / storst:.1f}%"></span>
+        <span class="tips" role="tooltip">{n} avsnitt · {_mb(b)}</span></span>
+      <span class="varde">{_mb(b)}</span>
+    </div>''' for p, b, n in rader)
+    return f'''
+<section>
+  <h2>Diskanvändning</h2>
+  <div class="hero">{_mb(total)}</div>
+  <p class="svag">{" · ".join(under)}</p>
+  <div class="staplar">{staplar}</div>
+</section>'''
 
 
 def sida(tillstand_fil):
@@ -83,6 +135,11 @@ def sida(tillstand_fil):
   <p>Senaste kontroll: {_klocka(s["senast"])} · {laget}</p>
   <form method="post" action="kontrollera"><button type="submit">Kontrollera nu</button></form>
 </section>''')
+
+    if s["poddar"]:
+        titlar = {pid: pt.get("titel") for pid, pt in t["poddar"].items() if pt.get("titel")}
+        rader, ledigt = diskanvandning(s["www"], t.get("nyckel"), s["poddar"])
+        delar.append(_disk_html(rader, ledigt, titlar))
 
     kort = []
     for p in s["poddar"]:
@@ -133,8 +190,31 @@ def sida(tillstand_fil):
         border-top:1px solid var(--kant); }}
   small {{ color:var(--svag); white-space:nowrap; }} a {{ color:var(--accent); }}
   .varning {{ color:var(--varn); }}
+  .svag {{ color:var(--svag); margin:4px 0 16px; }}
+  .viz {{ --serie:#257de0; }}
+  @media (prefers-color-scheme: dark) {{ .viz {{ --serie:#338ced; }} }}
+  .hero {{ font-size:48px; font-weight:600; line-height:1.1; letter-spacing:-0.01em; }}
+  .rad {{ position:relative; display:grid; grid-template-columns:minmax(120px, 220px) 1fr 72px;
+          align-items:center; gap:12px; padding:5px 0; outline:none; }}
+  .rad .namn {{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }}
+  .antal {{ display:none; color:var(--svag); }}
+  .spar {{ position:relative; display:block; height:12px; }}
+  .stapel {{ display:block; height:12px; min-width:2px; background:var(--serie);
+             border-radius:0 4px 4px 0; }}
+  .varde {{ text-align:right; font-variant-numeric:tabular-nums; color:var(--text); }}
+  .tips {{ display:none; position:absolute; left:0; bottom:calc(100% + 6px); z-index:1; background:var(--kort);
+           color:var(--text); border:1px solid var(--kant); border-radius:6px; padding:4px 8px;
+           font-size:13px; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.12); }}
+  .rad:hover .tips, .rad:focus .tips {{ display:block; }}
+  .rad:hover .stapel, .rad:focus .stapel {{ filter:brightness(1.12); }}
+  @media (max-width:560px) {{
+    .rad {{ grid-template-columns:1fr auto; row-gap:4px; padding:6px 0 12px; }}
+    .spar {{ grid-column:1 / -1; grid-row:2; }}
+    .tips, .rad:hover .tips, .rad:focus .tips {{ display:none; }}
+    .antal {{ display:inline; }}
+  }}
 </style></head>
-<body>
+<body class="viz">
 <header>
   <button type="button" class="tillbaka" onclick="tillbaka()" aria-label="Tillbaka">&#8592; Tillbaka</button>
   <h1>Podd-städare</h1>
