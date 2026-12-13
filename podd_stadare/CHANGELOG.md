@@ -1,5 +1,11 @@
 # Ändringslogg
 
+## 0.4.0
+- Tar bort reklam allra först och allra sist i avsnitt (bara ett markörljud),
+  för både Acast och Podspace.
+- Använder avsnittets längd enligt flödet för att välja rätt tolkning när
+  markörljuden inte går jämnt upp.
+
 ## 0.3.1
 - Lokal `poddar.yaml` hålls utanför repot. Ny, ren historik i repot.
 

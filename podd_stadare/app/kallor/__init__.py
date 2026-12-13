@@ -24,8 +24,12 @@ class Reklamkalla(Protocol):
         """Sant om avsnittets ljudadress kommer från den här plattformen."""
         ...
 
-    def hitta_reklam(self, fil: str) -> Resultat:
-        """Hitta reklampauserna i en nedladdad ljudfil."""
+    def hitta_reklam(self, fil: str, forvantad: float | None = None) -> Resultat:
+        """Hitta reklampauserna i en nedladdad ljudfil.
+
+        `forvantad` är avsnittets längd utan reklam enligt flödet (sekunder),
+        om den är känd. Källan får använda den för att välja tolkning.
+        """
         ...
 
 
@@ -41,7 +45,7 @@ class Ingen:
     def kanner_igen(self, ljud_url):
         return False
 
-    def hitta_reklam(self, fil):
+    def hitta_reklam(self, fil, forvantad=None):
         return Resultat()
 
 

@@ -170,7 +170,7 @@ def hantera_podd(p, inst, t):
             flode.ladda_ner(a["ljud"], original)
             klar = os.path.join(tmp, "stadad.mp3")
             kalla = valj_kalla(a["ljud"], p.get("kalla"))
-            r = stada(original, klar, kalla)
+            r = stada(original, klar, kalla, a.get("langd_flode"))
             shutil.move(klar, os.path.join(mapp, filnamn))
         n = len(r["pauser"])
         pauser = "1 reklampaus borttagen" if n == 1 else f"{n} reklampauser borttagna"

@@ -14,9 +14,13 @@ läser upp utanför markörerna behålls. Ljudet kodas inte om.
 
 | Källa | Plattform | Känns igen på | Upplägg |
 |---|---|---|---|
-| `acast` | Acast | `*.acast.com` | Två toner i början och slutet av varje paus |
-| `podspace` | Podspace (bl.a. Dagens industri) | `*.pod.space` | Tonljud i början och slutet; reklam sist i avsnittet har bara ljudet i början |
+| `acast` | Acast (bl.a. Aftonbladet) | `*.acast.com` | Två toner i början och slutet av varje paus |
+| `podspace` | Podspace (bl.a. Dagens industri, Expressen) | `*.pod.space` | Tonljud i början och slutet av varje paus |
 | `ingen` | Övriga | – | Avsnittet publiceras orört |
+
+Reklam allra först eller allra sist i ett avsnitt har bara *ett* markörljud
+(i slutet respektive början). Add-on:en prövar de möjliga tolkningarna och
+väljer den som ger en längd närmast avsnittets längd enligt flödet.
 
 Källan väljs automatiskt utifrån var avsnittets ljudfil ligger, men kan anges
 med `kalla:` per podd i `poddar.yaml`.

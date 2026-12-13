@@ -52,9 +52,12 @@ def klipp(infil, bort, langd, utfil):
     return sum(b - a for a, b in behall)
 
 
-def stada(infil, utfil, kalla):
-    """Städa `infil` till `utfil` med `kalla`. Returnerar en sammanfattning (dict)."""
-    r = kalla.hitta_reklam(infil)
+def stada(infil, utfil, kalla, forvantad=None):
+    """Städa `infil` till `utfil` med `kalla`. Returnerar en sammanfattning (dict).
+
+    `forvantad`: avsnittets längd utan reklam enligt flödet, om känd.
+    """
+    r = kalla.hitta_reklam(infil, forvantad)
     langd = float(subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration",
          "-of", "csv=p=0", infil], check=True, capture_output=True, text=True).stdout)

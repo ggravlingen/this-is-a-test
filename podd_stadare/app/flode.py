@@ -104,6 +104,16 @@ def _text(el, sokvag):
     return x.text.strip() if x is not None and x.text else ""
 
 
+def _sekunder(varde):
+    """'1:02:03', '62:03' eller '3723' -> sekunder. None om okänt."""
+    try:
+        delar = [float(x) for x in varde.split(":")]
+        s = sum(v * 60 ** i for i, v in enumerate(reversed(delar)))
+        return s if s > 0 else None
+    except ValueError:
+        return None
+
+
 def _bild(el):
     x = el.find("itunes:image", NS)
     if x is not None and x.get("href"):
@@ -133,6 +143,7 @@ def las_flode(data):
         except Exception:
             ts = 0
         info["avsnitt"].append({
+            "langd_flode": _sekunder(_text(item, "itunes:duration")),
             "guid": _text(item, "guid") or enc.get("url"),
             "titel": _text(item, "title"),
             "beskrivning": _text(item, "content:encoded") or _text(item, "description"),
