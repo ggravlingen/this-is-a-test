@@ -4,27 +4,6 @@ Hämtar nya avsnitt av dina poddar, tar bort den **inlagda reklamen** och lägge
 ut ett privat RSS-flöde per podd som du prenumererar på i Overcast (eller valfri
 poddapp).
 
-## Så hittas reklamen
-
-Poddplattformarna lägger in reklam när avsnittet laddas ner och ramar in varje
-reklampaus med ett eget kort markörljud. Add-on:en har ett protokoll per
-plattform (en *källa*) som vet hur just den plattformens markörer ser ut, och
-klipper bort allt mellan dem. Poddens egen jingel och reklam som programledaren
-läser upp utanför markörerna behålls. Ljudet kodas inte om.
-
-| Källa | Plattform | Känns igen på | Upplägg |
-|---|---|---|---|
-| `acast` | Acast (bl.a. Aftonbladet) | `*.acast.com` | Två toner i början och slutet av varje paus |
-| `podspace` | Podspace (bl.a. Dagens industri, Expressen) | `*.pod.space` | Tonljud i början och slutet av varje paus |
-| `ingen` | Övriga | – | Avsnittet publiceras orört |
-
-Reklam allra först eller allra sist i ett avsnitt har bara *ett* markörljud
-(i slutet respektive början). Add-on:en prövar de möjliga tolkningarna och
-väljer den som ger en längd närmast avsnittets längd enligt flödet.
-
-Källan väljs automatiskt utifrån var avsnittets ljudfil ligger, men kan anges
-med `kalla:` per podd i `poddar.yaml`.
-
 ## Kom igång
 
 1. **Ställ in extern adress.** Under *Konfiguration*, slå på *Visa oanvända
@@ -91,6 +70,7 @@ Add-on:en skickar också händelsen `podd_stadare_nytt_avsnitt` (med `podd`,
 - **Om något ser fel ut:** loggen och notisen i Home Assistant visar för varje
   avsnitt hur många pauser som togs bort. Om ett reklamljud saknar partner rörs
   den delen inte, och det står i loggen.
-- Poddar på plattformar utan källa publiceras i flödet men utan att något tas
+- Reklam tas bort ur poddar som ligger hos **Acast** eller **Podspace**.
+  Poddar på andra plattformar publiceras i flödet men utan att något tas
   bort. En ny plattform läggs till som en klass i `app/kallor/` som uppfyller
   protokollet `Reklamkalla` (`kanner_igen(ljud_url)` och `hitta_reklam(fil)`).
