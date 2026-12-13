@@ -1,0 +1,24 @@
+configuration:
+  extern_url:
+    name: Extern adress till Home Assistant
+    description: >-
+      Adressen som Home Assistant nås på från internet, t.ex.
+      https://abc123.ui.nabu.casa. Overcast hämtar flödet från sina egna servrar.
+  hemlig_nyckel:
+    name: Egen hemlig nyckel
+    description: >-
+      Valfritt. Den hemliga delen av flödesadressen (minst 16 tecken: a–z, A–Z,
+      0–9, - och _). Lämna tom för en slumpad nyckel. Byter du nyckel måste du
+      prenumerera på nytt i Overcast.
+  intervall_minuter:
+    name: Kontrollintervall (minuter)
+    description: Hur ofta add-on:en letar efter nya avsnitt.
+  behall_avsnitt:
+    name: Antal avsnitt per podd
+    description: Så många av de senaste avsnitten finns i ditt flöde. Äldre raderas.
+  pinga_overcast:
+    name: Pinga Overcast
+    description: Be Overcast att läsa flödet direkt när ett nytt avsnitt är klart.
+  notifiera:
+    name: Notiser
+    description: Visa en notis i Home Assistant när nya avsnitt har städats.

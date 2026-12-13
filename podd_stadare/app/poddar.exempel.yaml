@@ -1,0 +1,22 @@
+# Poddar som Podd-städaren ska ta bort reklam ur.
+# Ändringar läses in vid nästa kontroll (eller starta om add-on:en).
+#
+# Per podd:
+#   namn:            Visningsnamn. Styr också flödets adress, så byt det inte i onödan.
+#   url:             Poddens RSS-adress (säkrast) eller webbsida.
+#   behall_avsnitt:  (valfritt) Antal senaste avsnitt i ditt flöde.
+#   kalla:           (valfritt) acast, podspace eller ingen. Väljs annars
+#                    automatiskt utifrån var avsnitten ligger.
+#
+# Ta bort en podd genom att ta bort den ur listan – dess filer raderas då också.
+#
+# Exempel:
+#
+# poddar:
+#   - namn: Min podd
+#     url: https://exempel.se/podd/rss
+#   - namn: En annan podd
+#     url: https://exempel.se/annan-podd
+#     behall_avsnitt: 3
+
+poddar: []
