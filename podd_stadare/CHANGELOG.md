@@ -1,5 +1,13 @@
 # Ändringslogg
 
+## 0.6.0
+- Egen sida i Home Assistant (ingress): OPML-adress och flödesadresser med
+  kopieringsknappar, senast städade avsnitt och knappen "Kontrollera nu".
+- Rättat: notiser och händelser till Home Assistant nådde inte fram, eftersom
+  miljövariabeln med Supervisor-nyckeln inte kom fram till programmet.
+- Rättat: meddelandet om att starta om Home Assistant när `www` skapats
+  visades aldrig.
+
 ## 0.5.0
 - Skriver `poddar.opml` med alla reklamfria flöden vid varje kontroll, för
   import i Overcast i ett steg. Adressen står i loggen.

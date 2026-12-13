@@ -50,11 +50,16 @@ med `kalla:` per podd i `poddar.yaml`.
 
    `url` kan vara poddens RSS-adress (säkrast) eller dess webbsida.
    Ändringar läses in vid nästa kontroll, eller direkt om du startar om add-on:en.
-4. **Hämta adresserna från loggen.** Där står adressen till varje flöde, t.ex.
-   `Min podd: https://…/local/podd/<hemlig nyckel>/min-podd/feed.xml`, och sist
-   en **OPML-fil med alla flöden**: `https://…/local/podd/<hemlig nyckel>/poddar.opml`.
-   OPML-filen skrivs om vid varje kontroll utifrån `poddar.yaml`, den externa
-   adressen och nyckeln, så den stämmer alltid.
+4. **Öppna add-on:ens sida** med *Öppna webbgränssnitt* på Info-fliken eller
+   *Podd-städare* i sidomenyn. Där finns:
+   - adressen till en **OPML-fil med alla flöden**, med kopieringsknapp och
+     nedladdningslänk. Filen skrivs om vid varje kontroll utifrån `poddar.yaml`,
+     den externa adressen och nyckeln, så den stämmer alltid.
+   - adressen till varje podds flöde och de senast städade avsnitten.
+   - knappen **Kontrollera nu**, så att ändringar i `poddar.yaml` slår igenom
+     direkt.
+
+   Samma adresser står också i loggen.
 5. **I Overcast:** importera OPML-filen (på overcast.fm när du är inloggad)
    för att lägga till alla flöden på en gång, eller tryck **+ → Add URL** och
    klistra in en adress i taget. Avprenumerera på originalflödena så att du

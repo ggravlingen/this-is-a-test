@@ -1,5 +1,5 @@
 name: Podd-städare
-version: "0.5.0"
+version: "0.6.0"
 slug: podd_stadare
 description: Tar bort inlagd reklam (Acast, Podspace) ur poddar och gör privata RSS-flöden
 arch:
@@ -9,6 +9,10 @@ init: false
 startup: application
 boot: auto
 homeassistant_api: true
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:podcast
+panel_title: Podd-städare
 map:
   - type: homeassistant_config
     read_only: false

@@ -19,6 +19,7 @@ import urllib.request
 import yaml
 
 import flode
+import webb
 from ljud import tid
 from kallor import valj_kalla
 from stada import stada
@@ -165,6 +166,7 @@ def hantera_podd(p, inst, t):
         if a["guid"] in pt["avsnitt"]:
             continue
         logg(f"[{p['namn']}] Städar: {a['titel']}")
+        webb.uppdatera(just_nu=f"{p['namn']}: {a['titel']}")
         filnamn = kortnamn(a["guid"])[-40:] + ".mp3"
         with tempfile.TemporaryDirectory(dir=DATA, prefix="arbete-") as tmp:
             original = os.path.join(tmp, "original")
@@ -249,11 +251,14 @@ def skriv_opml(poddar, inst, t):
 
 def kor_en_gang(inst, t):
     poddar = las_poddar()
-    flodes_urler = {}
+    webb.uppdatera(poddar=poddar, adresser={p["id"]: adress(inst, t, f"{p['id']}/feed.xml")
+                                             for p in poddar})
+    flodes_urler, fel = {}, {}
     for p in poddar:
         try:
             flodes_urler[p["namn"]] = hantera_podd(p, inst, t)
         except Exception as e:
+            fel[p["id"]] = str(e)
             logg(f"[{p['namn']}] Fel: {e}")
             traceback.print_exc()
     # ta bort poddar som strukits ur poddar.yaml
@@ -264,7 +269,9 @@ def kor_en_gang(inst, t):
             del t["poddar"][pid]
             logg(f"Tog bort {pid} (finns inte längre i poddar.yaml).")
     spara_tillstand(t)
-    return flodes_urler, skriv_opml(poddar, inst, t)
+    opml = skriv_opml(poddar, inst, t)
+    webb.uppdatera(just_nu=None, fel=fel, opml=opml, senast=time.time())
+    return flodes_urler, opml
 
 
 def stada_rester():
@@ -282,17 +289,20 @@ def main():
     inst = las_installningar()
     t = las_tillstand()
     spara_tillstand(t)
-    os.makedirs(WWW, exist_ok=True)
-    valj_nyckel(inst, t)
-    if not inst["extern_url"]:
-        logg("VARNING: extern_url är inte satt i add-on:ens konfiguration. "
-             "Overcast behöver en adress som nås från internet, t.ex. din Nabu Casa-adress.")
     www_fanns = os.path.isdir(os.path.join(HA, "www"))
     os.makedirs(WWW, exist_ok=True)
     if not www_fanns:
         logg("Skapade mappen www. Starta om Home Assistant en gång så att /local/ börjar fungera.")
+    valj_nyckel(inst, t)
+    if not inst["extern_url"]:
+        logg("VARNING: extern_url är inte satt i add-on:ens konfiguration. "
+             "Overcast behöver en adress som nås från internet, t.ex. din Nabu Casa-adress.")
 
     en_gang = "--en-gang" in sys.argv
+    webb.uppdatera(inst=inst)
+    if not en_gang:
+        tillatna = os.environ.get("PODD_WEBB_TILLATNA")   # bara för test utanför HA
+        webb.starta(TILLSTAND, tillatna.split(",") if tillatna else None)
     visade = None
     while True:
         start = time.time()
@@ -306,7 +316,10 @@ def main():
         if en_gang:
             break
         vanta = max(60, inst["intervall_minuter"] * 60 - (time.time() - start))
-        time.sleep(vanta)
+        webb.uppdatera(nasta=time.time() + vanta)
+        if webb.KOR_NU.wait(vanta):
+            logg("Kontroll startad från add-on:ens sida.")
+        webb.KOR_NU.clear()
 
 
 if __name__ == "__main__":
