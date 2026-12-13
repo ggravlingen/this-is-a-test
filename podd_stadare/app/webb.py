@@ -64,6 +64,15 @@ def sida(tillstand_fil):
                      '<code>extern_url</code> under Konfiguration, annars kan Overcast '
                      'inte hämta flödena.</p>')
 
+    if s["opml"]:
+        delar.append(f'''
+<section>
+  <h2>Alla flöden på en gång (OPML)</h2>
+  <p>Importera filen i Overcast för att lägga till alla poddar i ett steg.</p>
+  {_kopiera(s["opml"])}
+  <p><a href="{e(s["opml"])}" target="_blank" rel="noopener">Ladda ner poddar.opml</a></p>
+</section>''')
+
     if s["just_nu"]:
         laget = f'Städar just nu: <b>{e(s["just_nu"])}</b>'
     else:
@@ -73,15 +82,6 @@ def sida(tillstand_fil):
   <h2>Läge</h2>
   <p>Senaste kontroll: {_klocka(s["senast"])} · {laget}</p>
   <form method="post" action="kontrollera"><button type="submit">Kontrollera nu</button></form>
-</section>''')
-
-    if s["opml"]:
-        delar.append(f'''
-<section>
-  <h2>Alla flöden på en gång (OPML)</h2>
-  <p>Importera filen i Overcast för att lägga till alla poddar i ett steg.</p>
-  {_kopiera(s["opml"])}
-  <p><a href="{e(s["opml"])}" target="_blank" rel="noopener">Ladda ner poddar.opml</a></p>
 </section>''')
 
     kort = []
@@ -117,7 +117,9 @@ def sida(tillstand_fil):
     :root {{ --bg:#111; --kort:#1c1c1c; --text:#e6e6e6; --svag:#9a9a9a; --kant:#2e2e2e; --varn:#f59e0b; }} }}
   body {{ font: 15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--text);
          margin:0; padding:24px; max-width:900px; }}
-  h1 {{ font-size:24px; margin:0 0 16px; }} h2 {{ font-size:18px; margin:28px 0 8px; }}
+  header {{ display:flex; align-items:center; gap:12px; margin:0 0 16px; }}
+  h1 {{ font-size:24px; margin:0; }}
+  .tillbaka {{ background:transparent; color:var(--accent); border:1px solid var(--kant); }} h2 {{ font-size:18px; margin:28px 0 8px; }}
   h3 {{ font-size:16px; margin:0 0 8px; }}
   article {{ background:var(--kort); border:1px solid var(--kant); border-radius:12px;
              padding:16px; margin:12px 0; }}
@@ -133,9 +135,18 @@ def sida(tillstand_fil):
   .varning {{ color:var(--varn); }}
 </style></head>
 <body>
-<h1>Podd-städare</h1>
+<header>
+  <button type="button" class="tillbaka" onclick="tillbaka()" aria-label="Tillbaka">&#8592; Tillbaka</button>
+  <h1>Podd-städare</h1>
+</header>
 {"".join(delar)}
 <script>
+function tillbaka() {{
+  // Sidan visas i en iframe i Home Assistant: gå tillbaka i Home Assistants historik.
+  const topp = window.top;
+  if (topp !== window && topp.history.length > 1) topp.history.back();
+  else topp.location.href = "/";
+}}
 function kopiera(knapp, text) {{
   navigator.clipboard.writeText(text).then(() => {{
     const f = knapp.textContent; knapp.textContent = "Kopierad"; setTimeout(() => knapp.textContent = f, 1500);

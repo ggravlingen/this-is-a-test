@@ -251,8 +251,10 @@ def skriv_opml(poddar, inst, t):
 
 def kor_en_gang(inst, t):
     poddar = las_poddar()
-    webb.uppdatera(poddar=poddar, adresser={p["id"]: adress(inst, t, f"{p['id']}/feed.xml")
-                                             for p in poddar})
+    # OPML-filen och adresserna är kända direkt; visa dem innan städningen,
+    # som första gången kan ta lång tid.
+    webb.uppdatera(poddar=poddar, opml=skriv_opml(poddar, inst, t),
+                   adresser={p["id"]: adress(inst, t, f"{p['id']}/feed.xml") for p in poddar})
     flodes_urler, fel = {}, {}
     for p in poddar:
         try:
