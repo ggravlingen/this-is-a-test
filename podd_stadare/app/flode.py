@@ -203,9 +203,8 @@ def skriv_flode(info, avsnitt, flodes_url, sokvag):
             _sub(i, "pubDate", format_datetime(datetime.fromtimestamp(a["datum"], timezone.utc)))
         if a.get("lank"):
             _sub(i, "link", a["lank"])
-        beskr = f"<p><em>{html.escape(a['notis'])}</em></p>{a['beskrivning']}"
-        _sub(i, "description", beskr)
-        _sub(i, "content:encoded", beskr)
+        _sub(i, "description", a["beskrivning"])
+        _sub(i, "content:encoded", a["beskrivning"])
         _sub(i, "enclosure", url=a["fil_url"], length=a["bytes"], type="audio/mpeg")
         _sub(i, "itunes:duration", _hms(a["stadad_sek"]))
         if a.get("bild"):
@@ -219,4 +218,19 @@ def skriv_flode(info, avsnitt, flodes_url, sokvag):
     ET.indent(rss)
     tmp = sokvag + ".tmp"
     ET.ElementTree(rss).write(tmp, encoding="utf-8", xml_declaration=True)
+    os.replace(tmp, sokvag)
+
+
+def skriv_opml(poddar, sokvag):
+    """Skriv en OPML-fil. `poddar`: lista av (titel, flödesadress)."""
+    opml = ET.Element("opml", {"version": "1.0"})
+    head = ET.SubElement(opml, "head")
+    ET.SubElement(head, "title").text = "Podd-städaren: reklamfria poddar"
+    lista = ET.SubElement(ET.SubElement(opml, "body"), "outline", {"text": "feeds"})
+    for titel, url in poddar:
+        ET.SubElement(lista, "outline", {"type": "rss", "text": titel,
+                                         "title": titel, "xmlUrl": url})
+    ET.indent(opml)
+    tmp = sokvag + ".tmp"
+    ET.ElementTree(opml).write(tmp, encoding="utf-8", xml_declaration=True)
     os.replace(tmp, sokvag)

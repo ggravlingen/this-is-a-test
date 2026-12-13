@@ -50,10 +50,15 @@ med `kalla:` per podd i `poddar.yaml`.
 
    `url` kan vara poddens RSS-adress (säkrast) eller dess webbsida.
    Ändringar läses in vid nästa kontroll, eller direkt om du startar om add-on:en.
-4. **Kopiera flödesadressen från loggen.** Där står t.ex.
-   `Min podd: https://…/local/podd/<hemlig nyckel>/min-podd/feed.xml`.
-5. **I Overcast:** tryck **+ → Add URL** och klistra in adressen. Avprenumerera
-   på originalflödet så att du inte får avsnitten dubbelt.
+4. **Hämta adresserna från loggen.** Där står adressen till varje flöde, t.ex.
+   `Min podd: https://…/local/podd/<hemlig nyckel>/min-podd/feed.xml`, och sist
+   en **OPML-fil med alla flöden**: `https://…/local/podd/<hemlig nyckel>/poddar.opml`.
+   OPML-filen skrivs om vid varje kontroll utifrån `poddar.yaml`, den externa
+   adressen och nyckeln, så den stämmer alltid.
+5. **I Overcast:** importera OPML-filen (på overcast.fm när du är inloggad)
+   för att lägga till alla flöden på en gång, eller tryck **+ → Add URL** och
+   klistra in en adress i taget. Avprenumerera på originalflödena så att du
+   inte får avsnitten dubbelt.
 
 ## Inställningar
 
@@ -78,9 +83,9 @@ Add-on:en skickar också händelsen `podd_stadare_nytt_avsnitt` (med `podd`,
 - **Diskutrymme och säkerhetskopior:** ljudfilerna ligger i `/config/www/podd`
   och kommer med i Home Assistants säkerhetskopior. Ett avsnitt är ca 50 MB, så
   håll nere `behall_avsnitt`.
-- **Om något ser fel ut:** loggen visar för varje avsnitt hur många pauser som
-  togs bort. Om ett reklamljud saknar partner rörs den delen inte, och det står
-  i både loggen och avsnittsbeskrivningen.
+- **Om något ser fel ut:** loggen och notisen i Home Assistant visar för varje
+  avsnitt hur många pauser som togs bort. Om ett reklamljud saknar partner rörs
+  den delen inte, och det står i loggen.
 - Poddar på plattformar utan källa publiceras i flödet men utan att något tas
   bort. En ny plattform läggs till som en klass i `app/kallor/` som uppfyller
   protokollet `Reklamkalla` (`kanner_igen(ljud_url)` och `hitta_reklam(fil)`).

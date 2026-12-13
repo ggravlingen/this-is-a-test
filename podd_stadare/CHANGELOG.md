@@ -1,5 +1,10 @@
 # Ändringslogg
 
+## 0.5.0
+- Skriver `poddar.opml` med alla reklamfria flöden vid varje kontroll, för
+  import i Overcast i ett steg. Adressen står i loggen.
+- Avsnittsbeskrivningen lämnas orörd; "(reklamfri)" står bara i poddens titel.
+
 ## 0.4.0
 - Tar bort reklam allra först och allra sist i avsnitt (bara ett markörljud),
   för både Acast och Podspace.

@@ -1,5 +1,5 @@
 name: Podd-städare
-version: "0.4.0"
+version: "0.5.0"
 slug: podd_stadare
 description: Tar bort inlagd reklam (Acast, Podspace) ur poddar och gör privata RSS-flöden
 arch:

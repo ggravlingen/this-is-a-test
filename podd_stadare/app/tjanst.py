@@ -152,11 +152,12 @@ def hantera_podd(p, inst, t):
         pt["flode"] = flode.hitta_flode(p["url"], logg)
         pt["flode_for"] = p["url"]
     info = flode.las_flode(flode.hamta(pt["flode"]))
+    pt["titel"] = info["titel"]
 
     mapp = os.path.join(WWW, t["nyckel"], pid)
     os.makedirs(mapp, exist_ok=True)
     bas = f"{inst['extern_url']}/local/podd/{t['nyckel']}/{pid}"
-    flodes_url = f"{bas}/feed.xml"
+    flodes_url = adress(inst, t, f"{pid}/feed.xml")
 
     aktuella = info["avsnitt"][:behall]
     nya = []
@@ -229,6 +230,23 @@ def skriv(info, pt, aktuella, bas, flodes_url, mapp):
 
 # ---------- huvudloop ----------
 
+def adress(inst, t, del_):
+    """Extern adress till en fil under /local/podd/<nyckel>/."""
+    return f"{inst['extern_url']}/local/podd/{t['nyckel']}/{del_}"
+
+
+def skriv_opml(poddar, inst, t):
+    """Skriv poddar.opml med alla reklamfria flöden från poddar.yaml."""
+    rader = []
+    for p in poddar:
+        titel = t["poddar"].get(p["id"], {}).get("titel") or p["namn"]
+        rader.append((f"{titel} (reklamfri)", adress(inst, t, f"{p['id']}/feed.xml")))
+    mapp = os.path.join(WWW, t["nyckel"])
+    os.makedirs(mapp, exist_ok=True)
+    flode.skriv_opml(rader, os.path.join(mapp, "poddar.opml"))
+    return adress(inst, t, "poddar.opml")
+
+
 def kor_en_gang(inst, t):
     poddar = las_poddar()
     flodes_urler = {}
@@ -246,7 +264,7 @@ def kor_en_gang(inst, t):
             del t["poddar"][pid]
             logg(f"Tog bort {pid} (finns inte längre i poddar.yaml).")
     spara_tillstand(t)
-    return flodes_urler
+    return flodes_urler, skriv_opml(poddar, inst, t)
 
 
 def stada_rester():
@@ -278,12 +296,13 @@ def main():
     visade = None
     while True:
         start = time.time()
-        urler = kor_en_gang(inst, t)
-        if urler != visade:
+        urler, opml = kor_en_gang(inst, t)
+        if (urler, opml) != visade:
             logg("Prenumerera i Overcast (+ → Add URL) på:")
             for namn, url in urler.items():
                 logg(f"  {namn}: {url}")
-            visade = urler
+            logg(f"Alla flöden på en gång (OPML, importera i Overcast): {opml}")
+            visade = (urler, opml)
         if en_gang:
             break
         vanta = max(60, inst["intervall_minuter"] * 60 - (time.time() - start))
