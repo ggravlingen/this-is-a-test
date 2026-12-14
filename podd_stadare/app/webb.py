@@ -116,6 +116,17 @@ def sida(tillstand_fil):
                      '<code>extern_url</code> under Konfiguration, annars kan Overcast '
                      'inte hämta flödena.</p>')
 
+    if s["fel"].get("_yaml"):
+        delar.append('<p class="varning">poddar.yaml kunde inte läsas, så inga poddar '
+                     f'kontrolleras: {e(s["fel"]["_yaml"])}</p>')
+
+    gamla = t.get("gamla_nycklar") or {}
+    if gamla:
+        slut = time.strftime("%Y-%m-%d", time.localtime(max(gamla.values())))
+        delar.append('<p>Den hemliga nyckeln har bytts. De gamla adresserna hänvisar till '
+                     f'de nya till och med {slut}, så Overcast flyttar prenumerationerna '
+                     'själv. Du behöver inte göra något.</p>')
+
     if s["opml"]:
         delar.append(f'''
 <section>

@@ -176,8 +176,11 @@ def _hms(s):
     return f"{s // 3600}:{s // 60 % 60:02d}:{s % 60:02d}"
 
 
-def skriv_flode(info, avsnitt, flodes_url, sokvag):
-    """Skriv RSS för de städade avsnitten. `avsnitt`: lista av dict (nyast först)."""
+def skriv_flode(info, avsnitt, flodes_url, sokvag, ny_adress=None):
+    """Skriv RSS för de städade avsnitten. `avsnitt`: lista av dict (nyast först).
+
+    `ny_adress`: flödet har flyttat dit (itunes:new-feed-url), för gamla adresser.
+    """
     rss = ET.Element("rss", {"version": "2.0"})
     k = ET.SubElement(rss, "channel")
     _sub(k, "title", f"{info['titel']} (reklamfri)")
@@ -187,6 +190,8 @@ def skriv_flode(info, avsnitt, flodes_url, sokvag):
         _sub(k, "language", info["sprak"])
     _sub(k, "atom:link", href=flodes_url, rel="self", type="application/rss+xml")
     _sub(k, "itunes:block", "Yes")          # håll flödet borta från poddkataloger
+    if ny_adress:
+        _sub(k, "itunes:new-feed-url", ny_adress)
     if info["forfattare"]:
         _sub(k, "itunes:author", info["forfattare"])
     if info["bild"]:

@@ -54,7 +54,7 @@ poddapp).
 | `intervall_minuter` | 60 | Hur ofta nya avsnitt letas upp |
 | `behall_avsnitt` | 5 | Antal senaste avsnitt i flödet (kan sättas per podd) |
 | `pinga_overcast` | på | Ber Overcast läsa flödet direkt när ett avsnitt är klart |
-| `notifiera` | på | Notis i Home Assistant om nya städade avsnitt |
+| `notifiera` | på | Notis i Home Assistant om nya städade avsnitt, och när en podd har misslyckats tre kontroller i rad |
 
 Add-on:en skickar också händelsen `podd_stadare_nytt_avsnitt` (med `podd`,
 `titel`, `pauser`, `borttaget_sek`) som du kan använda i automationer.
@@ -64,7 +64,8 @@ Add-on:en skickar också händelsen `podd_stadare_nytt_avsnitt` (med `podd`,
 - **Säkerhet:** filerna under `/local/` kräver ingen inloggning. Flödena skyddas
   bara av den hemliga nyckeln i adressen, så dela inte adressen. Väljer du en
   egen nyckel med `hemlig_nyckel`, gör den lång och svår att gissa. Byter du
-  nyckel flyttas filerna och du behöver prenumerera på den nya adressen i Overcast.
+  nyckel flyttas filerna. De gamla adresserna hänvisar då till de nya i 30
+  dagar (med `itunes:new-feed-url`), så Overcast flyttar prenumerationerna själv.
 - **Diskutrymme och säkerhetskopior:** ljudfilerna ligger i `/config/www/podd`
   och kommer med i Home Assistants säkerhetskopior. Ett avsnitt är ca 50 MB, så
   håll nere `behall_avsnitt`.

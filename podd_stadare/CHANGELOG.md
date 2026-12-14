@@ -1,5 +1,14 @@
 # Ändringslogg
 
+## 0.8.0
+- Byts den hemliga nyckeln fortsätter de gamla adresserna att fungera i 30
+  dagar och hänvisar Overcast till de nya (`itunes:new-feed-url`). Overcast
+  flyttar prenumerationerna själv; du behöver inte importera något på nytt.
+- Notis i Home Assistant när en podd har misslyckats tre kontroller i rad.
+  Den försvinner av sig själv när podden fungerar igen.
+- Ett fel i `poddar.yaml` stoppar inte längre tillägget; det visas på sidan
+  och ger en notis.
+
 ## 0.7.0
 - Sidan: diskanvändning, med total i MB, ledigt utrymme på disken och en
   stapel per podd (störst först).

@@ -50,6 +50,8 @@ def las_installningar():
 
 
 NYCKEL_MONSTER = re.compile(r"^[A-Za-z0-9_-]{16,}$")
+GAMMAL_ADRESS_DAGAR = 30     # så länge en gammal nyckel hänvisar till den nya
+FEL_GRANS = 3                # misslyckade kontroller i rad innan notis
 
 
 def las_tillstand():
@@ -59,13 +61,17 @@ def las_tillstand():
     else:
         t = {"nyckel": secrets.token_urlsafe(24), "poddar": {}}
     t.setdefault("slumpnyckel", t["nyckel"])
+    t.setdefault("gamla_nycklar", {})        # nyckel -> tidpunkt då den slutar gälla
+    t.setdefault("fel_i_rad", {})            # podd-id -> antal misslyckade kontroller
     return t
 
 
 def valj_nyckel(inst, t):
     """Använd egen nyckel om den är satt, annars den slumpade.
 
-    Byts nyckeln flyttas de städade filerna till den nya adressen.
+    Byts nyckeln flyttas de städade filerna till den nya adressen. Den gamla
+    adressen får i GAMMAL_ADRESS_DAGAR dagar ett flöde med itunes:new-feed-url
+    som pekar på den nya, så att Overcast flyttar prenumerationen själv.
     """
     egen = (inst.get("hemlig_nyckel") or "").strip()
     if egen and not NYCKEL_MONSTER.match(egen):
@@ -80,10 +86,22 @@ def valj_nyckel(inst, t):
         os.rename(gammal, ny)
     else:
         shutil.rmtree(gammal, ignore_errors=True)
+    t["gamla_nycklar"][t["nyckel"]] = time.time() + GAMMAL_ADRESS_DAGAR * 86400
+    t["gamla_nycklar"].pop(onskad, None)     # tillbaka till en tidigare nyckel
     t["nyckel"] = onskad
     spara_tillstand(t)
-    logg("Den hemliga nyckeln är ändrad. Prenumerera på de nya adresserna nedan i "
-         "Overcast – de gamla slutar fungera.")
+    logg(f"Den hemliga nyckeln är ändrad. De gamla adresserna hänvisar till de nya i "
+         f"{GAMMAL_ADRESS_DAGAR} dagar, så Overcast hinner flytta prenumerationerna själv.")
+
+
+def gamla_nycklar(t):
+    """Gamla nycklar som fortfarande ska hänvisa vidare. Utgångna tas bort från disk."""
+    for nyckel, slut in list(t["gamla_nycklar"].items()):
+        if time.time() > slut:
+            shutil.rmtree(os.path.join(WWW, nyckel), ignore_errors=True)
+            del t["gamla_nycklar"][nyckel]
+            logg("Den gamla adressen med en tidigare nyckel är nu borttagen.")
+    return list(t["gamla_nycklar"])
 
 
 def spara_tillstand(t):
@@ -191,7 +209,7 @@ def hantera_podd(p, inst, t):
         pt["avsnitt"][a["guid"]] = a
         nya.append(a)
         # publicera direkt efter varje avsnitt så det nyaste syns snabbt
-        skriv(info, pt, aktuella, bas, flodes_url, mapp)
+        skriv(info, pt, aktuella, bas, flodes_url, mapp, t)
         spara_tillstand(t)
 
     # städa bort gamla avsnitt
@@ -202,7 +220,7 @@ def hantera_podd(p, inst, t):
             if os.path.exists(fil):
                 os.remove(fil)
             del pt["avsnitt"][guid]
-    skriv(info, pt, aktuella, bas, flodes_url, mapp)
+    skriv(info, pt, aktuella, bas, flodes_url, mapp, t)
     spara_tillstand(t)
 
     if nya:
@@ -221,13 +239,21 @@ def hantera_podd(p, inst, t):
     return flodes_url
 
 
-def skriv(info, pt, aktuella, bas, flodes_url, mapp):
+def skriv(info, pt, aktuella, bas, flodes_url, mapp, t):
     klara = []
     for a in aktuella:
         s = pt["avsnitt"].get(a["guid"])
         if s:
             klara.append(dict(s, fil_url=f"{bas}/{s['fil']}"))
     flode.skriv_flode(info, klara, flodes_url, os.path.join(mapp, "feed.xml"))
+    # Samma flöde på gamla adresser, med hänvisning hit. Ljudfilerna ligger
+    # bara på den nya adressen; flödet pekar dit.
+    pid = os.path.basename(mapp)
+    for nyckel in gamla_nycklar(t):
+        gmapp = os.path.join(WWW, nyckel, pid)
+        os.makedirs(gmapp, exist_ok=True)
+        flode.skriv_flode(info, klara, flodes_url, os.path.join(gmapp, "feed.xml"),
+                          ny_adress=flodes_url)
 
 
 # ---------- huvudloop ----------
@@ -249,8 +275,40 @@ def skriv_opml(poddar, inst, t):
     return adress(inst, t, "poddar.opml")
 
 
+def notifiera_fel(inst, t, pid, namn, fel):
+    """Räkna misslyckade kontroller i rad och notifiera när de blir för många.
+
+    `fel` är None när kontrollen lyckades; då tas en tidigare felnotis bort.
+    """
+    antal = t["fel_i_rad"].get(pid, 0)
+    if fel is None:
+        if antal >= FEL_GRANS:
+            logg(f"[{namn}] Fungerar igen.")
+            ha_anrop("services/persistent_notification/dismiss",
+                     {"notification_id": f"podd_stadare_fel_{pid}"})
+        t["fel_i_rad"].pop(pid, None)
+        return
+    antal += 1
+    t["fel_i_rad"][pid] = antal
+    if antal == FEL_GRANS and inst["notifiera"]:
+        ha_anrop("services/persistent_notification/create", {
+            "notification_id": f"podd_stadare_fel_{pid}",
+            "title": f"Podd-städare: {namn} fungerar inte",
+            "message": f"De senaste {antal} kontrollerna misslyckades, så nya avsnitt "
+                       f"kommer inte fram till Overcast.\n\nSenaste felet: {fel}\n\n"
+                       "Notisen försvinner av sig själv när det fungerar igen."})
+
+
 def kor_en_gang(inst, t):
-    poddar = las_poddar()
+    try:
+        poddar = las_poddar()
+        notifiera_fel(inst, t, "_yaml", "poddar.yaml", None)
+    except Exception as e:
+        logg(f"Kunde inte läsa poddar.yaml: {e}")
+        notifiera_fel(inst, t, "_yaml", "poddar.yaml", f"Kunde inte läsa poddar.yaml: {e}")
+        spara_tillstand(t)
+        webb.uppdatera(just_nu=None, fel={"_yaml": str(e)}, senast=time.time())
+        return {}, None
     # OPML-filen och adresserna är kända direkt; visa dem innan städningen,
     # som första gången kan ta lång tid.
     webb.uppdatera(poddar=poddar, opml=skriv_opml(poddar, inst, t),
@@ -259,17 +317,25 @@ def kor_en_gang(inst, t):
     for p in poddar:
         try:
             flodes_urler[p["namn"]] = hantera_podd(p, inst, t)
+            notifiera_fel(inst, t, p["id"], p["namn"], None)
         except Exception as e:
             fel[p["id"]] = str(e)
             logg(f"[{p['namn']}] Fel: {e}")
             traceback.print_exc()
+            notifiera_fel(inst, t, p["id"], p["namn"], str(e))
     # ta bort poddar som strukits ur poddar.yaml
     aktiva = {p["id"] for p in poddar}
     for pid in list(t["poddar"]):
         if pid not in aktiva:
-            shutil.rmtree(os.path.join(WWW, t["nyckel"], pid), ignore_errors=True)
+            for nyckel in [t["nyckel"], *t["gamla_nycklar"]]:
+                shutil.rmtree(os.path.join(WWW, nyckel, pid), ignore_errors=True)
             del t["poddar"][pid]
             logg(f"Tog bort {pid} (finns inte längre i poddar.yaml).")
+    for pid in list(t["fel_i_rad"]):                 # felnotiser för borttagna poddar
+        if pid not in aktiva and pid != "_yaml":
+            if t["fel_i_rad"].pop(pid) >= FEL_GRANS:
+                ha_anrop("services/persistent_notification/dismiss",
+                         {"notification_id": f"podd_stadare_fel_{pid}"})
     spara_tillstand(t)
     opml = skriv_opml(poddar, inst, t)
     webb.uppdatera(just_nu=None, fel=fel, opml=opml, senast=time.time())
@@ -309,7 +375,7 @@ def main():
     while True:
         start = time.time()
         urler, opml = kor_en_gang(inst, t)
-        if (urler, opml) != visade:
+        if opml and (urler, opml) != visade:
             logg("Prenumerera i Overcast (+ → Add URL) på:")
             for namn, url in urler.items():
                 logg(f"  {namn}: {url}")
