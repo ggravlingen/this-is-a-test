@@ -66,6 +66,10 @@ Add-on:en skickar också händelsen `podd_stadare_nytt_avsnitt` (med `podd`,
   egen nyckel med `hemlig_nyckel`, gör den lång och svår att gissa. Byter du
   nyckel flyttas filerna. De gamla adresserna hänvisar då till de nya i 30
   dagar (med `itunes:new-feed-url`), så Overcast flyttar prenumerationerna själv.
+- **AppArmor:** tillägget har en egen AppArmor-profil (`apparmor.txt`). Själva
+  programmet får bara läsa och skriva `poddar.yaml`, `/config/www/podd` och
+  sina egna filer, och bara starta ffmpeg. Resten av `/config` kommer det inte
+  åt, trots att mappen är monterad.
 - **Diskutrymme och säkerhetskopior:** ljudfilerna ligger i `/config/www/podd`
   men följer inte med i Home Assistants säkerhetskopior. De går att hämta och
   städa igen, och efter en återställning gör tillägget det av sig självt.

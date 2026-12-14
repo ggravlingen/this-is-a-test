@@ -1,5 +1,12 @@
 # Ändringslogg
 
+## 0.10.0
+- Egen AppArmor-profil. Själva programmet (Python och ffmpeg) körs i en
+  strikt underprofil: det kommer bara åt `poddar.yaml`, `/config/www/podd`,
+  sina egna filer och nätverket, och kan bara starta ffmpeg och ffprobe.
+  Säkerhetsbetyget i Home Assistant går från 7 till 8.
+- Koden förkompileras när imagen byggs.
+
 ## 0.9.0
 - Ljudfilerna följer inte längre med i Home Assistants säkerhetskopior. De
   ligger nu i undermappen `__pycache__`, som Supervisor alltid hoppar över.
