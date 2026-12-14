@@ -63,10 +63,10 @@ def diskanvandning(www, nyckel, poddar):
         mapp = os.path.join(www, nyckel, p["id"]) if www and nyckel else None
         storlek = antal = 0
         if mapp and os.path.isdir(mapp):
-            for f in os.scandir(mapp):
-                if f.is_file():
-                    storlek += f.stat().st_size
-                    antal += f.name.endswith(".mp3")
+            for rot, _, filer in os.walk(mapp):     # ljudet ligger i en undermapp
+                for namn in filer:
+                    storlek += os.path.getsize(os.path.join(rot, namn))
+                    antal += namn.endswith(".mp3")
         rader.append((p, storlek, antal))
     rader.sort(key=lambda r: r[1], reverse=True)
     try:

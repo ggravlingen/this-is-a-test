@@ -67,8 +67,10 @@ Add-on:en skickar också händelsen `podd_stadare_nytt_avsnitt` (med `podd`,
   nyckel flyttas filerna. De gamla adresserna hänvisar då till de nya i 30
   dagar (med `itunes:new-feed-url`), så Overcast flyttar prenumerationerna själv.
 - **Diskutrymme och säkerhetskopior:** ljudfilerna ligger i `/config/www/podd`
-  och kommer med i Home Assistants säkerhetskopior. Ett avsnitt är ca 50 MB, så
-  håll nere `behall_avsnitt`.
+  men följer inte med i Home Assistants säkerhetskopior. De går att hämta och
+  städa igen, och efter en återställning gör tillägget det av sig självt.
+  Flöden och OPML följer med, så adresserna i Overcast fortsätter att fungera.
+  Ett avsnitt är ca 50 MB; `behall_avsnitt` styr hur mycket plats det tar.
 - **Om något ser fel ut:** loggen och notisen i Home Assistant visar för varje
   avsnitt hur många pauser som togs bort. Om ett reklamljud saknar partner rörs
   den delen inte, och det står i loggen.

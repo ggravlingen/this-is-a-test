@@ -1,5 +1,14 @@
 # Ändringslogg
 
+## 0.9.0
+- Ljudfilerna följer inte längre med i Home Assistants säkerhetskopior. De
+  ligger nu i undermappen `__pycache__`, som Supervisor alltid hoppar över.
+  Befintliga filer flyttas automatiskt vid start. Flöden och OPML följer
+  fortfarande med, så adresserna i Overcast är oförändrade.
+- Saknas en ljudfil, till exempel efter en återställd säkerhetskopia, städas
+  avsnittet om automatiskt.
+- Halvfärdiga nedladdningar följer inte med i tilläggets egen säkerhetskopia.
+
 ## 0.8.0
 - Byts den hemliga nyckeln fortsätter de gamla adresserna att fungera i 30
   dagar och hänvisar Overcast till de nya (`itunes:new-feed-url`). Overcast

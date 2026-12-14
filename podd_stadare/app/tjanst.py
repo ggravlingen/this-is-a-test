@@ -52,6 +52,11 @@ def las_installningar():
 NYCKEL_MONSTER = re.compile(r"^[A-Za-z0-9_-]{16,}$")
 GAMMAL_ADRESS_DAGAR = 30     # så länge en gammal nyckel hänvisar till den nya
 FEL_GRANS = 3                # misslyckade kontroller i rad innan notis
+# Ljudfilerna läggs i en undermapp med det här namnet. Supervisor hoppar alltid
+# över "**/__pycache__/*" när den säkerhetskopierar /config, så ljudet följer
+# inte med i Home Assistants säkerhetskopior. Flöden och OPML följer med.
+# Ljudet går att hämta och städa igen; saknas en fil städas avsnittet om.
+LJUDMAPP = "__pycache__"
 
 
 def las_tillstand():
@@ -174,8 +179,16 @@ def hantera_podd(p, inst, t):
     pt["titel"] = info["titel"]
 
     mapp = os.path.join(WWW, t["nyckel"], pid)
-    os.makedirs(mapp, exist_ok=True)
-    bas = f"{inst['extern_url']}/local/podd/{t['nyckel']}/{pid}"
+    ljudmapp = os.path.join(mapp, LJUDMAPP)
+    os.makedirs(ljudmapp, exist_ok=True)
+    bas = f"{inst['extern_url']}/local/podd/{t['nyckel']}/{pid}/{LJUDMAPP}"
+    for guid, a in list(pt["avsnitt"].items()):
+        gammal, ny = os.path.join(mapp, a["fil"]), os.path.join(ljudmapp, a["fil"])
+        if os.path.exists(gammal) and not os.path.exists(ny):
+            os.replace(gammal, ny)              # flytt från tidigare versioner
+        if not os.path.exists(ny):              # t.ex. efter återställd säkerhetskopia
+            logg(f"[{p['namn']}] Ljudfilen saknas, städar om: {a['titel']}")
+            del pt["avsnitt"][guid]
     flodes_url = adress(inst, t, f"{pid}/feed.xml")
 
     aktuella = info["avsnitt"][:behall]
@@ -192,7 +205,7 @@ def hantera_podd(p, inst, t):
             klar = os.path.join(tmp, "stadad.mp3")
             kalla = valj_kalla(a["ljud"], p.get("kalla"))
             r = stada(original, klar, kalla, a.get("langd_flode"))
-            shutil.move(klar, os.path.join(mapp, filnamn))
+            shutil.move(klar, os.path.join(ljudmapp, filnamn))
         n = len(r["pauser"])
         pauser = "1 reklampaus borttagen" if n == 1 else f"{n} reklampauser borttagna"
         if n:
@@ -205,7 +218,7 @@ def hantera_podd(p, inst, t):
             notis += " Obs: " + " ".join(r["varningar"])
         logg(f"[{p['namn']}] ({kalla.namn}) {notis}")
         a.update(r, fil=filnamn, notis=notis,
-                 bytes=os.path.getsize(os.path.join(mapp, filnamn)))
+                 bytes=os.path.getsize(os.path.join(ljudmapp, filnamn)))
         pt["avsnitt"][a["guid"]] = a
         nya.append(a)
         # publicera direkt efter varje avsnitt så det nyaste syns snabbt
@@ -216,7 +229,7 @@ def hantera_podd(p, inst, t):
     behall_guid = {a["guid"] for a in aktuella}
     for guid in list(pt["avsnitt"]):
         if guid not in behall_guid:
-            fil = os.path.join(mapp, pt["avsnitt"][guid]["fil"])
+            fil = os.path.join(ljudmapp, pt["avsnitt"][guid]["fil"])
             if os.path.exists(fil):
                 os.remove(fil)
             del pt["avsnitt"][guid]
