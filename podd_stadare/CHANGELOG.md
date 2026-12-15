@@ -1,5 +1,10 @@
 # Ändringslogg
 
+## 0.10.1
+- Rättar 0.10.0, där tillägget inte startade ("No module named 'flode'").
+  AppArmor-profilen tillät filerna i `/app` men inte att lista själva mappen,
+  så Python hittade inte sina moduler. Samma rättelse för övriga mappar.
+
 ## 0.10.0
 - Egen AppArmor-profil. Själva programmet (Python och ffmpeg) körs i en
   strikt underprofil: det kommer bara åt `poddar.yaml`, `/config/www/podd`,
