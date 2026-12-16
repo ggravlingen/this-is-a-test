@@ -1,5 +1,10 @@
 # Ändringslogg
 
+## 0.11.0
+- Spara avsnitt: en stjärna vid varje avsnitt på sidan. Sparade avsnitt ligger
+  kvar i flödet och på disken tills stjärnan tas bort, även när de är äldre än
+  `behall_avsnitt` eller har försvunnit ur poddens eget flöde.
+
 ## 0.10.1
 - Rättar 0.10.0, där tillägget inte startade ("No module named 'flode'").
   AppArmor-profilen tillät filerna i `/app` men inte att lista själva mappen,

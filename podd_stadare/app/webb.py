@@ -9,6 +9,7 @@ import os
 import shutil
 import threading
 import time
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from ljud import tid
@@ -21,6 +22,49 @@ SUPERVISOR_IP = "172.30.32.2"
 STATUS = {"just_nu": None, "senast": None, "nasta": None, "fel": {}, "www": None,
           "poddar": [], "inst": {}, "opml": None, "adresser": {}}
 KOR_NU = threading.Event()
+
+# Sparade avsnitt ({podd-id: [guid, ...]}) i en egen fil som bara sidan
+# ändrar, så att den inte krockar med huvudloopens tillstand.json.
+SPARADE_FIL = None
+_sparlas = threading.Lock()
+
+
+def las_sparade(fil=None):
+    try:
+        with open(fil or SPARADE_FIL) as f:
+            return {pid: list(g) for pid, g in json.load(f).items()}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
+
+
+def _skriv_sparade(data):
+    tmp = SPARADE_FIL + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, SPARADE_FIL)
+
+
+def vaxla_sparad(pid, guid):
+    """Spara avsnittet, eller sluta spara det om det redan är sparat."""
+    with _sparlas:
+        data = las_sparade()
+        lista = data.setdefault(pid, [])
+        if guid in lista:
+            lista.remove(guid)
+        else:
+            lista.append(guid)
+        if not lista:
+            del data[pid]
+        _skriv_sparade(data)
+
+
+def rensa_sparade(aktiva):
+    """Glöm sparade avsnitt för poddar som har tagits bort ur poddar.yaml."""
+    with _sparlas:
+        data = las_sparade()
+        kvar = {pid: g for pid, g in data.items() if pid in aktiva}
+        if kvar != data:
+            _skriv_sparade(kvar)
 
 
 def uppdatera(**andringar):
@@ -47,6 +91,20 @@ def _detaljer(a):
     else:
         delar.append("ingen reklam hittades")
     return " · ".join(delar)
+
+
+def _avsnitt_html(pid, a, sparad):
+    e = html.escape
+    etikett = "Sluta spara" if sparad else "Spara: ligger kvar tills du tar bort stjärnan"
+    return f'''<li>
+  <form method="post" action="spara" class="stjarna">
+    <input type="hidden" name="pid" value="{e(pid)}"><input type="hidden" name="guid" value="{e(a["guid"])}">
+    <button type="submit" class="{"pa" if sparad else ""}" title="{etikett}" aria-label="{etikett}"
+      aria-pressed="{"true" if sparad else "false"}">{"&#9733;" if sparad else "&#9734;"}</button>
+  </form>
+  <span class="titel">{e(a["titel"])}</span>
+  <small>{"sparad · " if sparad else ""}{e(_detaljer(a))}</small>
+</li>'''
 
 
 def _mb(byte):
@@ -109,6 +167,7 @@ def sida(tillstand_fil):
         t = {"poddar": {}}
     e = html.escape
     inst = s["inst"]
+    sparade = las_sparade()
     delar = []
 
     if not inst.get("extern_url"):
@@ -156,10 +215,11 @@ def sida(tillstand_fil):
     for p in s["poddar"]:
         pt = t["poddar"].get(p["id"], {})
         titel = pt.get("titel") or p["namn"]
-        avsnitt = sorted(pt.get("avsnitt", {}).values(), key=lambda a: a.get("datum", 0), reverse=True)
+        avsnitt = sorted(pt.get("avsnitt", {}).values(), key=lambda a: a.get("datum") or 0, reverse=True)
         fel = s["fel"].get(p["id"])
+        mina = set(sparade.get(p["id"], []))
         rader = "".join(
-            f'<li><span>{e(a["titel"])}</span><small>{e(_detaljer(a))}</small></li>'
+            _avsnitt_html(p["id"], a, a["guid"] in mina)
             for a in avsnitt) or "<li><small>Inga städade avsnitt än.</small></li>"
         kort.append(f'''
 <article>
@@ -197,8 +257,16 @@ def sida(tillstand_fil):
   button {{ background:var(--accent); color:#fff; border:0; border-radius:6px; padding:7px 12px;
             font:inherit; cursor:pointer; white-space:nowrap; }}
   ul {{ list-style:none; padding:0; margin:8px 0 0; }}
-  li {{ display:flex; justify-content:space-between; gap:12px; padding:6px 0;
+  li {{ display:flex; align-items:center; gap:8px; padding:6px 0;
         border-top:1px solid var(--kant); }}
+  li .titel {{ flex:1; min-width:0; }}
+  .stjarna {{ margin:0; }}
+  .stjarna button {{ background:transparent; color:var(--svag); padding:0 4px; font-size:20px;
+                     line-height:1; }}
+  .stjarna button.pa {{ color:#f5b301; }}
+  .stjarna button:hover {{ color:#f5b301; }}
+  @media (max-width:560px) {{ li {{ flex-wrap:wrap; }} li small {{ flex-basis:100%; padding-left:32px;
+                                white-space:normal; }} }}
   small {{ color:var(--svag); white-space:nowrap; }} a {{ color:var(--accent); }}
   .varning {{ color:var(--varn); }}
   .svag {{ color:var(--svag); margin:4px 0 16px; }}
@@ -274,8 +342,16 @@ class Hanterare(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._tillaten():
             return
-        if self.path.split("?")[0] == "/kontrollera":
+        vag = self.path.split("?")[0]
+        if vag == "/kontrollera":
             KOR_NU.set()
+        elif vag == "/spara":
+            langd = min(int(self.headers.get("Content-Length") or 0), 10000)
+            falt = urllib.parse.parse_qs(self.rfile.read(langd).decode("utf-8", "replace"))
+            pid, guid = falt.get("pid", [""])[0], falt.get("guid", [""])[0]
+            if pid and guid and SPARADE_FIL:
+                vaxla_sparad(pid, guid)
+                KOR_NU.set()          # uppdatera flödet direkt
         # Tillbaka till sidan, relativt så att det fungerar bakom ingress.
         self.send_response(303)
         self.send_header("Location", "./")
@@ -285,7 +361,9 @@ class Hanterare(BaseHTTPRequestHandler):
         pass
 
 
-def starta(tillstand_fil, tillatna=None):
+def starta(tillstand_fil, tillatna=None, sparade_fil=None):
+    global SPARADE_FIL
+    SPARADE_FIL = sparade_fil
     Hanterare.tillstand_fil = tillstand_fil
     if tillatna:
         Hanterare.tillatna = set(tillatna)

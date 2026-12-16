@@ -29,6 +29,7 @@ DATA = os.environ.get("PODD_DATA_DIR", "/data")
 POD_YAML = os.path.join(HA, "podd", "poddar.yaml")
 WWW = os.path.join(HA, "www", "podd")
 TILLSTAND = os.path.join(DATA, "tillstand.json")
+SPARADE = os.path.join(DATA, "sparade.json")      # skrivs av webb.py
 EXEMPEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "poddar.exempel.yaml")
 
 
@@ -191,7 +192,15 @@ def hantera_podd(p, inst, t):
             del pt["avsnitt"][guid]
     flodes_url = adress(inst, t, f"{pid}/feed.xml")
 
-    aktuella = info["avsnitt"][:behall]
+    # De senaste `behall` avsnitten, plus äldre som är sparade på sidan.
+    sparade = set(webb.las_sparade(SPARADE).get(pid, []))
+    aktuella = info["avsnitt"][:behall] + [a for a in info["avsnitt"][behall:]
+                                           if a["guid"] in sparade]
+    # Sparade avsnitt som originalflödet inte längre har ligger kvar ändå.
+    i_flodet = {a["guid"] for a in aktuella}
+    aktuella = sorted(aktuella + [a for g, a in pt["avsnitt"].items()
+                                  if g in sparade and g not in i_flodet],
+                      key=lambda a: a.get("datum") or 0, reverse=True)
     nya = []
     for a in aktuella:
         if a["guid"] in pt["avsnitt"]:
@@ -338,6 +347,8 @@ def kor_en_gang(inst, t):
             notifiera_fel(inst, t, p["id"], p["namn"], str(e))
     # ta bort poddar som strukits ur poddar.yaml
     aktiva = {p["id"] for p in poddar}
+    webb.SPARADE_FIL = webb.SPARADE_FIL or SPARADE
+    webb.rensa_sparade(aktiva)
     for pid in list(t["poddar"]):
         if pid not in aktiva:
             for nyckel in [t["nyckel"], *t["gamla_nycklar"]]:
@@ -383,7 +394,7 @@ def main():
     webb.uppdatera(inst=inst, www=WWW)
     if not en_gang:
         tillatna = os.environ.get("PODD_WEBB_TILLATNA")   # bara för test utanför HA
-        webb.starta(TILLSTAND, tillatna.split(",") if tillatna else None)
+        webb.starta(TILLSTAND, tillatna.split(",") if tillatna else None, SPARADE)
     visade = None
     while True:
         start = time.time()

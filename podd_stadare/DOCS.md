@@ -61,6 +61,11 @@ Add-on:en skickar också händelsen `podd_stadare_nytt_avsnitt` (med `podd`,
 
 ## Bra att veta
 
+- **Spara avsnitt:** tryck på stjärnan vid ett avsnitt på tilläggets sida så
+  ligger det kvar i flödet, även när det inte längre hör till de
+  `behall_avsnitt` senaste och även om poddens eget flöde tar bort det. Tryck
+  igen för att sluta spara; då städas det bort vid nästa kontroll, som startar
+  direkt.
 - **Säkerhet:** filerna under `/local/` kräver ingen inloggning. Flödena skyddas
   bara av den hemliga nyckeln i adressen, så dela inte adressen. Väljer du en
   egen nyckel med `hemlig_nyckel`, gör den lång och svår att gissa. Byter du
