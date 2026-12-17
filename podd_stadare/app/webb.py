@@ -103,7 +103,7 @@ def _avsnitt_html(pid, a, sparad):
       aria-pressed="{"true" if sparad else "false"}">{"&#9733;" if sparad else "&#9734;"}</button>
   </form>
   <span class="titel">{e(a["titel"])}</span>
-  <small>{"sparad · " if sparad else ""}{e(_detaljer(a))}</small>
+  <small><span class="sparad-text">{"sparad · " if sparad else ""}</span>{e(_detaljer(a))}</small>
 </li>'''
 
 
@@ -306,6 +306,31 @@ function tillbaka() {{
   if (topp !== window && topp.history.length > 1) topp.history.back();
   else topp.location.href = "/";
 }}
+// Stjärnan sparar i bakgrunden, så att sidan inte laddas om och hoppar upp.
+// Utan JavaScript fungerar formuläret ändå, med omladdning.
+document.addEventListener("submit", async (h) => {{
+  const form = h.target;
+  if (!form.classList.contains("stjarna")) return;
+  h.preventDefault();
+  const knapp = form.querySelector("button");
+  knapp.disabled = true;
+  try {{
+    const svar = await fetch(form.action, {{ method: "POST", redirect: "manual",
+      body: new URLSearchParams(new FormData(form)) }});
+    if (svar.type !== "opaqueredirect" && !svar.ok) throw new Error(svar.status);
+    const pa = !knapp.classList.contains("pa");
+    knapp.classList.toggle("pa", pa);
+    knapp.innerHTML = pa ? "&#9733;" : "&#9734;";
+    knapp.setAttribute("aria-pressed", pa);
+    const etikett = pa ? "Sluta spara" : "Spara: ligger kvar tills du tar bort stjärnan";
+    knapp.title = etikett; knapp.setAttribute("aria-label", etikett);
+    form.closest("li").querySelector(".sparad-text").textContent = pa ? "sparad · " : "";
+  }} catch (fel) {{
+    form.submit();            // något gick fel: gör det på det vanliga sättet
+  }} finally {{
+    knapp.disabled = false;
+  }}
+}});
 function kopiera(knapp, text) {{
   navigator.clipboard.writeText(text).then(() => {{
     const f = knapp.textContent; knapp.textContent = "Kopierad"; setTimeout(() => knapp.textContent = f, 1500);

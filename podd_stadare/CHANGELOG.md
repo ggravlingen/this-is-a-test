@@ -1,5 +1,9 @@
 # Ändringslogg
 
+## 0.11.1
+- Stjärnan sparar i bakgrunden: sidan laddas inte om och hoppar inte upp
+  till toppen.
+
 ## 0.11.0
 - Spara avsnitt: en stjärna vid varje avsnitt på sidan. Sparade avsnitt ligger
   kvar i flödet och på disken tills stjärnan tas bort, även när de är äldre än
